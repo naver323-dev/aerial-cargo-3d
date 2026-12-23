@@ -1,0 +1,1 @@
+{"root":["./src/App.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/CargoHold3D.tsx","./src/components/StorageConfigModal.tsx","./src/engine/fleet.ts","./src/engine/optimizer.ts","./src/engine/presets.ts","./src/engine/types.ts","./src/services/storage.ts"],"version":"5.9.3"}
