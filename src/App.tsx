@@ -148,13 +148,17 @@ export default function App() {
   // Map unplaced reasons by sourceItemId for manifest status badges
   const unplacedBySource = useMemo(() => {
     const map = new Map<string, string[]>();
-    for (const u of activePack.unplacedUnits) {
-      const list = map.get(u.sourceItemId) ?? [];
-      list.push(u.reason);
-      map.set(u.sourceItemId, list);
+    const list =
+      dispatchMode === 'auto_fleet'
+        ? optimization.fleetUnplacedUnits
+        : activePack.unplacedUnits;
+    for (const u of list) {
+      const reasons = map.get(u.sourceItemId) ?? [];
+      reasons.push(u.reason);
+      map.set(u.sourceItemId, reasons);
     }
     return map;
-  }, [activePack.unplacedUnits]);
+  }, [dispatchMode, optimization.fleetUnplacedUnits, activePack.unplacedUnits]);
 
   const handleLoadScenario = (scenarioId: string) => {
     const sc = SCENARIO_MANIFESTS.find((s) => s.id === scenarioId);
@@ -930,16 +934,33 @@ export default function App() {
               </div>
             )}
 
-            {activePack.warnings.length > 0 && (
-              <div className={`warning-box ${activePack.unplacedUnits.length > 0 ? 'error' : ''}`}>
-                {activePack.warnings.map((w, i) => (
-                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <AlertTriangle size={14} style={{ flexShrink: 0 }} />
-                    <span>{w}</span>
-                  </div>
-                ))}
-              </div>
-            )}
+            {(() => {
+              const displayWarnings =
+                dispatchMode === 'auto_fleet'
+                  ? [
+                      ...activePack.warnings.filter((w) => !w.includes('적재하지 못했습니다')),
+                      ...(optimization.fleetUnplacedUnits.length > 0
+                        ? [
+                            `편대 전체 기준 ${optimization.fleetUnplacedUnits.length}개 화물을 적재하지 못했습니다.`,
+                          ]
+                        : []),
+                    ]
+                  : activePack.warnings;
+              const hasUnplacedErr =
+                dispatchMode === 'auto_fleet'
+                  ? optimization.fleetUnplacedUnits.length > 0
+                  : activePack.unplacedUnits.length > 0;
+              return displayWarnings.length > 0 ? (
+                <div className={`warning-box ${hasUnplacedErr ? 'error' : ''}`}>
+                  {displayWarnings.map((w, i) => (
+                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <AlertTriangle size={14} style={{ flexShrink: 0 }} />
+                      <span>{w}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : null;
+            })()}
           </div>
 
           {/* 3D Interactive Cargo Hold Visualizer */}
@@ -1028,31 +1049,41 @@ export default function App() {
             </div>
 
             <div className="metric-tile">
-              <span className="metric-label">적재 완료 수량</span>
-              <span
-                className={`metric-value ${
-                  activePack.unplacedUnits.length > 0 ? 'err' : activePack.placedCount > 0 ? 'ok' : ''
-                }`}
-              >
-                {activePack.placedCount} / {activePack.totalInputUnits}
+              <span className="metric-label">
+                {dispatchMode === 'auto_fleet' ? '편대 전체 적재 수량' : '적재 완료 수량'}
               </span>
-              <span className="metric-sub">
-                {activePack.unplacedUnits.length === 0
-                  ? '전량 정상 적재'
-                  : `${activePack.unplacedUnits.length}개 미적재 발생`}
-              </span>
-              <div className="metric-bar">
-                <div
-                  className={`metric-bar-fill ${activePack.unplacedUnits.length > 0 ? 'err' : 'ok'}`}
-                  style={{
-                    width: `${
-                      activePack.totalInputUnits > 0
-                        ? (activePack.placedCount / activePack.totalInputUnits) * 100
-                        : 0
-                    }%`,
-                  }}
-                />
-              </div>
+              {(() => {
+                const isFleet = dispatchMode === 'auto_fleet';
+                const placed = isFleet ? optimization.fleetTotalPlaced : activePack.placedCount;
+                const total = isFleet ? optimization.fleetTotalUnits : activePack.totalInputUnits;
+                const unplaced = isFleet
+                  ? optimization.fleetUnplacedUnits.length
+                  : activePack.unplacedUnits.length;
+                return (
+                  <>
+                    <span className={`metric-value ${unplaced > 0 ? 'err' : placed > 0 ? 'ok' : ''}`}>
+                      {placed} / {total}
+                    </span>
+                    <span className="metric-sub">
+                      {isFleet
+                        ? `현재 ${selectedSortieIndex + 1}호기 ${activePack.placedCount}개 탑재${
+                            unplaced > 0 ? ` · 미적재 ${unplaced}개` : ''
+                          }`
+                        : unplaced === 0
+                          ? '전량 정상 적재'
+                          : `${unplaced}개 미적재 발생`}
+                    </span>
+                    <div className="metric-bar">
+                      <div
+                        className={`metric-bar-fill ${unplaced > 0 ? 'err' : 'ok'}`}
+                        style={{
+                          width: `${total > 0 ? (placed / total) * 100 : 0}%`,
+                        }}
+                      />
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           </div>
 
