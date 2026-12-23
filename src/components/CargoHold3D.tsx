@@ -161,18 +161,18 @@ export const CargoHold3D: React.FC<CargoHold3DProps> = ({
     const cam = cameraRef.current;
     const controls = controlsRef.current;
     if (!cam || !controls) return;
-    const dist = Math.max(holdL * 0.92, holdW * 2.5, 11);
+    const dist = Math.max(holdL * 1.08, holdW * 2.8, 13.5);
     controls.target.set(0, holdH * 0.42, 0);
 
     if (preset === 'iso') {
-      cam.position.set(dist * 0.72, Math.max(holdH * 2.4, dist * 0.48), dist * 0.78);
+      cam.position.set(dist * 0.78, Math.max(holdH * 2.5, dist * 0.52), dist * 0.86);
     } else if (preset === 'side') {
-      cam.position.set(0, holdH * 0.55, Math.max(holdL * 1.05, 12));
+      cam.position.set(0, holdH * 0.55, Math.max(holdL * 1.18, 13.5));
     } else if (preset === 'top') {
-      cam.position.set(0, Math.max(holdL * 1.15, holdW * 3.2, 14), 0.01);
+      cam.position.set(0, Math.max(holdL * 1.25, holdW * 3.4, 15.5), 0.01);
     } else {
       // Rear cargo ramp view
-      cam.position.set(holdL * 0.5 + Math.max(holdW * 2.4, 7.5), holdH * 0.95, 0);
+      cam.position.set(holdL * 0.5 + Math.max(holdW * 2.5, 8.2), holdH * 0.98, 0);
     }
     controls.update();
   };
@@ -455,12 +455,10 @@ export const CargoHold3D: React.FC<CargoHold3DProps> = ({
       nose.position.set(-holdL * 0.51 - noseLen / 2, holdH * 0.45, 0);
       nose.scale.set(1, (holdH * 0.65) / rad, (holdW * 0.62) / rad);
       fuselageGroup.add(nose);
-      fuselageGroup.add(
-        Object.assign(new THREE.LineSegments(new THREE.EdgesGeometry(noseGeo, 25), wireMat), {
-          position: nose.position.clone(),
-          scale: nose.scale.clone(),
-        }),
-      );
+      const noseEdge = new THREE.LineSegments(new THREE.EdgesGeometry(noseGeo, 25), wireMat);
+      noseEdge.position.copy(nose.position);
+      noseEdge.scale.copy(nose.scale);
+      fuselageGroup.add(noseEdge);
 
       // Cockpit dark accent band on top of nose
       const canopyGeo = new THREE.SphereGeometry(rad * 0.38, 12, 8, 0, Math.PI, 0, Math.PI * 0.5);
